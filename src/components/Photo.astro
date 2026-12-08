@@ -1,0 +1,50 @@
+---
+// Every photo goes through here: AVIF and WebP at several widths, with a JPEG fallback (Astro's image service, sharp),
+// explicit width and height (no layout shift), lazy unless it is the first thing on screen. Each format has its own
+// quality, tuned so AVIF stays the smallest (at equal settings sharp's AVIF came out larger than WebP).
+import { getImage } from 'astro:assets';
+import type { Photo } from '../data/home';
+
+interface Props {
+  photo: Photo;
+  sizes: string;
+  widths?: number[];
+  eager?: boolean;
+  class?: string;
+}
+const { photo, sizes, widths = [480, 768, 1080, 1440, 1920], eager = false, class: cls } = Astro.props;
+const usable = widths.filter((w) => w <= photo.src.width);
+const QUALITY = { avif: 45, webp: 70, jpg: 72 } as const;
+
+const set = async (format: keyof typeof QUALITY) => {
+  const imgs = await Promise.all(
+    usable.map((w) => getImage({ src: photo.src, width: w, format, quality: QUALITY[format] })),
+  );
+  return imgs.map((img, k) => `${img.src} ${usable[k]}w`).join(', ');
+};
+const [avif, webp, jpg] = await Promise.all([set('avif'), set('webp'), set('jpg')]);
+const fallback = await getImage({
+  src: photo.src,
+  width: usable[Math.min(2, usable.length - 1)],
+  format: 'jpg',
+  quality: QUALITY.jpg,
+});
+const height = photo.src.height;
+---
+
+<picture class={cls}>
+  <source type="image/avif" srcset={avif} sizes={sizes} />
+  <source type="image/webp" srcset={webp} sizes={sizes} />
+  <img
+    src={fallback.src}
+    srcset={jpg}
+    sizes={sizes}
+    alt={photo.alt}
+    width={photo.src.width}
+    height={height}
+    loading={eager ? 'eager' : 'lazy'}
+    decoding={eager ? 'sync' : 'async'}
+    fetchpriority={eager ? 'high' : 'auto'}
+    style={photo.focus ? `object-position:${photo.focus}` : undefined}
+  />
+</picture>

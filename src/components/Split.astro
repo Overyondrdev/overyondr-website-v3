@@ -1,0 +1,25 @@
+---
+// A headline whose words rise out of their own masks when it scrolls into view (global.css "Split headlines").
+// Screen readers get the plain text through aria-label on the heading; the word spans are hidden from them.
+interface Props {
+  as?: 'h1' | 'h2' | 'h3' | 'p';
+  text: string;
+  class?: string;
+  id?: string;
+}
+const { as: Tag = 'h2', text, class: cls, id } = Astro.props;
+const words = text.split(' ');
+---
+
+<Tag class={cls} id={id} data-split data-reveal-target aria-label={text}>
+  {words.map((w, i) => (
+    <>
+      <span class="w" aria-hidden="true">
+        <span class="wi" style={`--i:${i}`}>
+          {w}
+        </span>
+      </span>
+      {i < words.length - 1 ? ' ' : ''}
+    </>
+  ))}
+</Tag>

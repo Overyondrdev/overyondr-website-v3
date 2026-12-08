@@ -1,0 +1,30 @@
+---
+// A number that rolls up digit by digit when it scrolls into view (global.css "Odometer"). The resting state shows
+// the real value, so without JavaScript or with reduced motion it is simply the number. Screen readers read `value`.
+interface Props {
+  value: string; // what is shown, e.g. "20M+"
+  to: number; // the numeric part, e.g. 20
+  suffix?: string; // e.g. "M+"
+  class?: string;
+  k?: number; // stagger index
+}
+const { value, to, suffix = '', class: cls, k = 0 } = Astro.props;
+const digits = String(to).split('').map(Number);
+---
+
+<span class:list={['odo', cls]} data-odo style={`--k:${k}`}>
+  <span class="sr">{value}</span>
+  <span aria-hidden="true" style="display:inline-flex">
+    {digits.map((d) => (
+      <span class="reel">
+        <span class="ghost">{d}</span>
+        <span class="strip" style={`--d:${d}`}>
+          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+            <span>{n}</span>
+          ))}
+        </span>
+      </span>
+    ))}
+    {suffix && <span>{suffix}</span>}
+  </span>
+</span>

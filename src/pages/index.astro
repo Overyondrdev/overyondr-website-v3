@@ -1,0 +1,486 @@
+---
+import Base from '../layouts/Base.astro';
+import Split from '../components/Split.astro';
+import Odometer from '../components/Odometer.astro';
+import Photo from '../components/Photo.astro';
+import {
+  nav,
+  slides,
+  stats,
+  outlets,
+  beats,
+  pillars,
+  venues,
+  spaces,
+  filmstrip,
+  stories,
+  quote,
+  SOON,
+} from '../data/home';
+
+const headline = 'Be here now.';
+let li = 0;
+const headWords = headline.split(' ').map((w) => w.split('').map((c) => ({ c, i: li++ })));
+
+// Pull quote words light up one after another between 18% and 52% of the quote's pass through the viewport.
+const qWords = quote.text.split(' ');
+const qr = (i: number) => {
+  const a = 18 + (i / qWords.length) * 30;
+  return `--a:${a.toFixed(1)}%;--b:${(a + 6).toFixed(1)}%`;
+};
+const soon = (label: string) => ({ href: SOON, 'data-soon': label });
+const ext = (url: string) => (url.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {});
+---
+
+<Base
+  title="Yondr: Be here now"
+  description="Device-free spaces that actually work. Yondr plans, supports and equips device-free schools, shows, courtrooms and testing centers."
+>
+  <header class="top on-dark" data-nav>
+    <div class="bar">
+      <a class="logo" href="#main" aria-label="Yondr, back to top">
+        YONDR
+      </a>
+      <button
+        class="menu-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="site-menu"
+        data-menu-toggle
+      >
+        <span class="bars" aria-hidden="true"></span>
+        Menu
+      </button>
+      <nav class="menu" id="site-menu" aria-label="Main" data-menu>
+        <ul role="list">
+          {nav.map((n) => (
+            <li>{n.href === SOON ? <a {...soon(n.label)}>{n.label}</a> : <a href={n.href}>{n.label}</a>}</li>
+          ))}
+        </ul>
+        <a class="btn btn-lime" href="#cta">
+          Get Started
+        </a>
+      </nav>
+    </div>
+    <span class="progress" aria-hidden="true"></span>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <!-- 1 HERO -->
+    <section class="hero on-dark" aria-labelledby="hero-title">
+      <div
+        class="hero-card"
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="Yondr spaces"
+        data-hero
+      >
+        <div class="slides">
+          {slides.map((s, i) => (
+            <div class:list={['slide', { 'is-active': i === 0 }]} data-slide>
+              <Photo
+                photo={s}
+                eager={i === 0}
+                sizes="(min-width: 1380px) 1240px, 92vw"
+                widths={[640, 960, 1280, 1600, 2000, 2400]}
+              />
+            </div>
+          ))}
+        </div>
+
+        <div class="hero-controls">
+          <span class="slide-label" aria-hidden="true">
+            <span data-label>{slides[0].label}</span>
+            <span class="timer" data-timer></span>
+          </span>
+          <span class="counter" aria-hidden="true" data-counter>
+            1 / {slides.length}
+          </span>
+          <button class="round" type="button" data-play aria-label="Pause the photos">
+            <span data-icon="pause">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <rect x="5" y="4" width="3.2" height="12" rx="1" fill="currentColor"></rect>
+                <rect x="11.8" y="4" width="3.2" height="12" rx="1" fill="currentColor"></rect>
+              </svg>
+            </span>
+            <span data-icon="play" hidden>
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path
+                  d="M6 4.2v11.6c0 .6.7 1 1.2.7l9-5.8a.8.8 0 0 0 0-1.4l-9-5.8C6.7 3.2 6 3.6 6 4.2z"
+                  fill="currentColor"
+                ></path>
+              </svg>
+            </span>
+          </button>
+          <button class="round prev" type="button" aria-label="Previous photo" data-prev>
+            ←
+          </button>
+          <button class="round next" type="button" aria-label="Next photo" data-next>
+            →
+          </button>
+        </div>
+
+        <div class="hero-copy">
+          <div class="eyebrow lime">Device-free spaces that actually work</div>
+          <h1 class="serif kinetic" id="hero-title" aria-label={headline} data-kinetic>
+            {headWords.map((w, wi) => (
+              <>
+                <span class="w" aria-hidden="true">
+                  {w.map(({ c, i }) => (
+                    <span class="c" style={`--i:${i}`}>
+                      {c}
+                    </span>
+                  ))}
+                </span>
+                {wi < headWords.length - 1 ? ' ' : ''}
+              </>
+            ))}
+          </h1>
+          <div class="slide-text" aria-live="off" data-slide-text>
+            {slides.map((s, i) => (
+              <div
+                class:list={{ 'is-active': i === 0 }}
+                role="group"
+                aria-roledescription="slide"
+                aria-label={`${i + 1} of ${slides.length}: ${s.label}`}
+                data-copy
+              >
+                <p class="serif tagline">{s.tagline}</p>
+                <p class="giveback">{s.giveback}</p>
+              </div>
+            ))}
+          </div>
+          <div class="hero-ctas">
+            <a href="#spaces" class="btn btn-lime" data-magnet>
+              Find Your Space <span class="arrow">→</span>
+            </a>
+            <a href="#how" class="btn btn-ghost">
+              <span class="label">See how it works</span> <span class="arrow">→</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 STATS -->
+    <section class="stats on-dark" aria-label="Yondr in numbers">
+      <ul role="list">
+        {stats.map((s, k) => (
+          <li data-reveal style={`--stagger:${k}`}>
+            <Odometer class="serif num" value={s.value} to={s.to} suffix={s.suffix} k={k} />
+            <span class="label">{s.label}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <!-- NEWS STRIP -->
+    <section class="news-strip sheet" aria-labelledby="strip-title">
+      <div class="row">
+        <div class="wrap">
+          <h2 class="eyebrow" id="strip-title">
+            Yondr in the news
+          </h2>
+          <div class="tools">
+            <button class="pause" type="button" data-ticker-toggle aria-pressed="false">
+              <svg viewBox="0 0 12 12" aria-hidden="true">
+                <rect x="2" y="1" width="3" height="10" rx="1" fill="currentColor"></rect>
+                <rect x="7" y="1" width="3" height="10" rx="1" fill="currentColor"></rect>
+              </svg>
+              <span data-ticker-label>Pause</span>
+              <span class="sr"> the news ticker</span>
+            </button>
+            <a href="#news" class="text-link">
+              See all stories <span class="arrow">→</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="ticker" data-ticker>
+        <div class="track" data-track>
+          <ul role="list" aria-label="Outlets that have covered Yondr">
+            {outlets.map((o) => (
+              <li class="serif">{o}</li>
+            ))}
+          </ul>
+          <ul role="list" aria-hidden="true">
+            {outlets.map((o) => (
+              <li class="serif">{o}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- WHY YONDR: EXPERIENCE / PROTECTION / OPERATION -->
+    <section class="section dark sheet on-dark" aria-labelledby="why-title">
+      <div class="wrap stack" style="gap:56px">
+        <div class="head">
+          <div>
+            <div class="eyebrow lime" data-reveal>
+              Why Yondr
+            </div>
+            <Split
+              class="serif h2"
+              id="why-title"
+              text="Better experiences. Protected moments. Spaces that actually work."
+            />
+          </div>
+          <p class="lede" data-reveal style="--stagger:2">
+            Device-free isn’t about taking something away. It’s about giving something back, and making it
+            work in the real world.
+          </p>
+        </div>
+        <div class="grid-3">
+          {beats.map((b, k) => (
+            <article
+              class:list={['beat spot lift', { accent: b.accent }]}
+              data-spot
+              data-reveal="scale"
+              style={`--stagger:${k}`}
+            >
+              <div class="eyebrow">{b.eyebrow}</div>
+              <h3 class="serif">{b.title}</h3>
+              <p>{b.body}</p>
+              {b.link && (
+                <a href={b.link.href} class="text-link">
+                  {b.link.label} <span class="arrow down">↓</span>
+                </a>
+              )}
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW YONDR WORKS -->
+    <section
+      class="section how sheet"
+      id="how"
+      aria-labelledby="how-title"
+      style="background:var(--cream);padding-bottom:0"
+    >
+      <div class="wrap">
+        <div class="head">
+          <div>
+            <div class="eyebrow" data-reveal>
+              How Yondr works
+            </div>
+            <div class="drift-in">
+              <Split class="serif h2-xl" id="how-title" text="Spaces that actually work." />
+            </div>
+          </div>
+          <p class="lede" data-reveal style="--stagger:2">
+            Anyone can buy a pouch. Making it work for everyone in the room takes a partner.
+          </p>
+        </div>
+        <p class="serif sub" data-reveal="blur">
+          Real-world spaces are complex. Making them work takes three things, and every Yondr program has
+          them.
+        </p>
+        <div class="grid-3">
+          {pillars.map((p, k) => (
+            <article class="pillar spot lift" data-spot data-reveal="scale" style={`--stagger:${k}`}>
+              <span class="eyebrow">{p.eyebrow}</span>
+              <h3 class="serif">{p.title}</h3>
+              <p>{p.body}</p>
+            </article>
+          ))}
+        </div>
+        <div class="rule">
+          <div class="venues-head">
+            <h3 class="serif" data-reveal>
+              Whatever your space, we make it work.
+            </h3>
+            <p data-reveal style="--stagger:1">
+              12 years of device-free spaces in 48 countries, room by room.
+            </p>
+          </div>
+          <ul class="venues" role="list">
+            {venues.map((v, k) => (
+              <li data-reveal style={`--stagger:${k % 4}`} class="stack">
+                <a class="venue" data-spot {...soon(v.title)} style="flex:1">
+                  <span class="serif t">{v.title}</span>
+                  <span class="d">{v.body}</span>
+                  <span class="more">
+                    Learn more <span class="arrow">→</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+            <li data-reveal style="--stagger:2" class="stack">
+              <a class="venue you" href="#cta" data-spot style="flex:1">
+                <span class="serif t">Your space</span>
+                <span class="d">Tell us what you need, and we’ll show you what Yondr can do for it.</span>
+                <span class="more">
+                  Talk to us <span class="arrow">→</span>
+                </span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- FIND YOUR SPACE -->
+    <section class="section" id="spaces" aria-labelledby="spaces-title">
+      <div class="wrap stack" style="gap:56px">
+        <div class="head">
+          <div>
+            <div class="eyebrow" data-reveal>
+              Find your space
+            </div>
+            <Split class="serif h2" id="spaces-title" text="Be here now. Wherever here is." />
+          </div>
+          <p class="lede" data-reveal style="--stagger:2">
+            A classroom where kids are free to just be kids. A show people talk about because they were there.
+            Every space is different, so every rollout is planned for yours.
+          </p>
+        </div>
+        <div class="spaces-grid">
+          {spaces.map((s, k) => (
+            <article
+              class:list={['space-card', `tone-${s.tone}`]}
+              id={s.id}
+              data-reveal="scale"
+              style={`--stagger:${k}`}
+              aria-labelledby={`${s.id}-title`}
+            >
+              <div class="frame">
+                <Photo photo={s.photo} sizes="(min-width: 1100px) 620px, 92vw" />
+              </div>
+              <div class="body">
+                <div class="eyebrow">{s.eyebrow}</div>
+                <h3 class="serif" id={`${s.id}-title`}>
+                  {s.title}
+                </h3>
+                <p>{s.body}</p>
+                <div class="figure">
+                  <Odometer class="serif n" value={s.stat.value} to={s.stat.to} suffix={s.stat.suffix} />
+                  <span class="l">{s.stat.label}</span>
+                </div>
+                <p class="services">{s.services}</p>
+                <a
+                  class:list={['btn', s.tone === 'lime' ? 'btn-forest' : 'btn-lime']}
+                  data-magnet
+                  {...soon(s.cta)}
+                >
+                  {s.cta} <span class="arrow">→</span>
+                </a>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- FILM STRIP (photos only) -->
+    <section class="film" aria-label="Yondr in everyday school life">
+      <div class="pan" tabindex="0" role="group" aria-label="Photo strip">
+        <ul role="list">
+          {filmstrip.map((p) => (
+            <li>
+              <Photo
+                photo={p}
+                sizes="(min-width: 1460px) 380px, (min-width: 924px) 26vw, 240px"
+                widths={[480, 760, 1000]}
+              />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <!-- PRESS -->
+    <section class="section press" id="news" aria-labelledby="news-title">
+      <div class="wrap">
+        <div class="head">
+          <div>
+            <div class="eyebrow" data-reveal>
+              Yondr in the news
+            </div>
+            <Split class="serif h2" id="news-title" text="The world is paying attention." />
+          </div>
+          <p class="lede" data-reveal style="--stagger:2">
+            Device-free schools and shows have made headlines around the world. Here’s what reporters saw when
+            the phones went away.
+          </p>
+        </div>
+        <ul class="press-grid" role="list">
+          {stories.map((s, k) => (
+            <li data-reveal style={`--stagger:${k}`} class="stack">
+              <a class="story" href={s.url} {...ext(s.url)} style="flex:1">
+                <span class="serif o">{s.outlet}</span>
+                <span class="h">{s.title}</span>
+                <span class="serif r">
+                  Read <span class="arrow">↗</span>
+                  <span class="sr">{s.url.startsWith('http') ? '(opens in a new tab)' : '(PDF)'}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <figure class="quote-card" data-reveal="scale">
+          <blockquote cite={quote.url}>
+            <p class="serif">
+              <span class="sr">“{quote.text}”</span>
+              <span aria-hidden="true">
+                “
+                {qWords.map((w, i) => (
+                  <span class="qw" style={qr(i)}>
+                    {w}
+                    {i < qWords.length - 1 ? ' ' : ''}
+                  </span>
+                ))}
+                ”
+              </span>
+            </p>
+          </blockquote>
+          <figcaption class="who">
+            <cite>
+              <a href={quote.url} target="_blank" rel="noopener">
+                {quote.source}
+                <span class="sr"> (opens in a new tab)</span>
+              </a>
+            </cite>
+            <a class="btn btn-lime" data-magnet {...soon('View All Press')}>
+              View All Press <span class="arrow">→</span>
+            </a>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- CLOSING CTA -->
+    <section class="cta" id="cta" aria-labelledby="cta-title">
+      <div class="cta-card" data-reveal="scale">
+        <span class="aura a" aria-hidden="true"></span>
+        <span class="aura b" aria-hidden="true"></span>
+        <Split class="serif" id="cta-title" text="Ready to be here?" />
+        <p data-reveal style="--stagger:2">
+          A school day, a show, a room that deserves full attention. Tell us about yours and we’ll plan it
+          with you, from the first conversation to long after launch.
+        </p>
+        <div class="ctas" data-reveal style="--stagger:3">
+          <a class="btn btn-forest" data-magnet {...soon('Talk To Us')}>
+            Talk To Us <span class="arrow">→</span>
+          </a>
+          <a href="#how" class="btn btn-ghost">
+            <span class="label">See how it works</span> <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot on-dark">
+    <div class="wrap">
+      <a class="logo" href="#main">
+        YONDR<span class="sr">, back to top</span>
+      </a>
+      <p>V3 design concept, in progress. Not the live site.</p>
+    </div>
+  </footer>
+
+  <div class="toast" role="status" aria-live="polite" data-toast></div>
+</Base>
