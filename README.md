@@ -130,10 +130,16 @@ Copy is the design's, as-is. These factual claims come from the design; the sour
 
 ## Deploy
 
-Worker **`overyondr-website-v3`**, custom domain **v3.overyondrdev.com** (`wrangler.jsonc`). Once Cloudflare Workers
-Builds is connected to this repository, every merge to `main` is built (`npm run build`) and deployed
-(`npx wrangler deploy`). Until then: `npm run deploy` (build + `wrangler deploy`). Then check
-https://v3.overyondrdev.com signed out (302 to the sign-in) and signed in.
+Worker **`overyondr-website-v3`**, custom domain **v3.overyondrdev.com** (`wrangler.jsonc`). **Cloudflare Workers
+Builds** is connected to this repository (trigger "Deploy main", the same build token as V2): every merge to `main` is
+built (`npm run build`) and deployed (`npx wrangler deploy`), live about a minute later. No Cloudflare secrets are in
+GitHub. Then check https://v3.overyondrdev.com signed out (302 to the sign-in) and signed in.
+
+`npm run deploy` also works from a machine with a real Cloudflare login. It does not work from Claude cloud sessions:
+their proxy replaces the Workers static-assets upload token, so the asset upload fails with 401 (use Workers Builds).
+
+CI (`.github/workflows/ci.yml`, the **build** check): secret scan, Prettier, build, links, Worker syntax and dry-run
+bundle, `check:worker`, and that `worker/yondr-session.js` and `scripts/layout.mjs` match overyondr-website-v1.
 
 ## Checks (December 2026)
 
