@@ -132,6 +132,9 @@ try {
     (r) => (r.status === 401 && /json/.test(r.headers['content-type']) ? true : 'expected 401 JSON'),
     'POST',
   );
+  await expect(out, 'v3.overyondrdev.com', '/', 'signed out, noindex', (r) =>
+    r.headers['x-robots-tag'] === 'noindex' ? true : 'no X-Robots-Tag: noindex on the sign-in redirect',
+  );
   await expect(out, 'v3.overyondrdev.com', '/', 'signed out, return URL', (r) =>
     decodeURIComponent(r.headers.location || '').includes('v3.overyondrdev.com/') ? true : 'return URL lost',
   );

@@ -4,7 +4,7 @@
 //   1. Sign-in: every request, static files included, needs a Yondr Google sign-in (the shared `yondr_session`
 //      cookie, checked with ./yondr-session.js, a byte-identical copy of overyondr-website-v1 auth/src/session.js).
 //      Cloudflare Access is set to Bypass for overyondrdev.com, so this check is the only thing keeping V3 private.
-//      Signed out: GET/HEAD -> 302 to the sign-in page; anything else -> 401 JSON.
+//      Signed out: GET/HEAD -> 302 to the sign-in page; anything else -> 401 JSON (both noindex on dev hosts).
 //   2. Headers from public/_headers (Cloudflare does not apply that file to responses a Worker returns).
 //   3. A 301 for trailing slashes (/about/ -> /about).
 //   4. On the dev domain (and localhost): X-Robots-Tag: noindex on every response, and the feedback widget script
@@ -70,8 +70,12 @@ export default {
     const url = new URL(request.url);
     const dev = DEV_HOST.test(url.hostname);
 
-    if (!PUBLIC_HOSTS.has(url.hostname) && !(await currentUser(request, env, url)))
-      return signInRequired(request);
+    if (!PUBLIC_HOSTS.has(url.hostname) && !(await currentUser(request, env, url))) {
+      const res = signInRequired(request);
+      // The sign-in redirect is a response from this host too: keep crawlers off it.
+      if (dev) res.headers.set('X-Robots-Tag', 'noindex');
+      return res;
+    }
 
     // /about/ -> /about as a 301. Leading slashes are collapsed too, so the Location is always a path on this host.
     if (url.pathname.length > 1 && url.pathname.endsWith('/'))

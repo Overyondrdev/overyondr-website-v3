@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Least-privilege token for every job.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Actions are pinned to commit SHAs (version in the comment); Dependabot keeps them current.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: node scripts/secret-scan.mjs # no API keys, tokens or private keys in tracked files
+      - run: npm run format:check
+      - run: npm run build # astro check + build (images generated here)
+      - run: npm run check:links
+      - name: Worker syntax and bundle
+        run: |
+          node --check worker/index.js
+          node --check worker/yondr-session.js
+          npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker"
+      - name: Worker behaviour (sign-in, noindex, widget, headers)
+        run: npm run check:worker
+      # worker/yondr-session.js and scripts/layout.mjs must stay identical to their sources in overyondr-website-v1.
+      - name: Shared files match overyondr-website-v1
+        run: |
+          base=https://raw.githubusercontent.com/Overyondrdev/overyondr-website-v1/main
+          curl -fsSL "$base/auth/src/session.js" -o "$RUNNER_TEMP/session.js"
+          curl -fsSL "$base/scripts/layout.mjs" -o "$RUNNER_TEMP/layout.mjs"
+          cmp "$RUNNER_TEMP/session.js" worker/yondr-session.js || {
+            echo "::error file=worker/yondr-session.js::Differs from overyondr-website-v1 auth/src/session.js. Copy it over unchanged."
+            exit 1
+          }
+          cmp "$RUNNER_TEMP/layout.mjs" scripts/layout.mjs || {
+            echo "::error file=scripts/layout.mjs::Differs from overyondr-website-v1 scripts/layout.mjs. Copy it over unchanged."
+            exit 1
+          }
+
+# Deploys are handled by Cloudflare Workers Builds (Git integration), not by Actions,
+# so no Cloudflare secrets are stored in GitHub.
