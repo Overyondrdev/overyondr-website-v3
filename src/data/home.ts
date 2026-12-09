@@ -3,18 +3,32 @@
 // Never invent quotes, statistics or legal facts: every figure here is in the design and has a source listed in
 // README "Claims to verify".
 import type { ImageMetadata } from 'astro';
-import friendsWalking from '../assets/images/friends-walking-arches.jpg';
 import classroom from '../assets/images/classroom-desk-pouch.jpg';
 import flatLay from '../assets/images/pouch-flat-lay.jpg';
 import unlockStation from '../assets/images/unlock-station-hallway.jpg';
 import studentsWalkway from '../assets/images/students-walkway.jpg';
-import friendsOnWall from '../assets/images/friends-on-wall.jpg';
 import lockerPouch from '../assets/images/locker-pouch.jpg';
 import unlockingBase from '../assets/images/pouch-unlocking-base.jpg';
 import studentUnlocking from '../assets/images/student-unlocking.jpg';
 import smileSealing from '../assets/images/smile-sealing-pouch.jpg';
 import backpackBench from '../assets/images/backpack-bench.jpg';
 import lockerCelebration from '../assets/images/locker-celebration.jpg';
+// PLACEHOLDER concert photos (owner's request, 9 Dec 2026): not Yondr photography. Swap them for licensed Yondr
+// photos before any public launch; README "Placeholder concert photos" lists each file and where it is used.
+import crowdFromStage from '../assets/images/placeholder-concert-crowd-from-stage.jpg';
+import festivalNight from '../assets/images/placeholder-festival-stage-night.jpg';
+import hallBalconies from '../assets/images/placeholder-concert-hall-balconies.jpg';
+import singerPurple from '../assets/images/placeholder-singer-purple-lights.jpg';
+import festivalGlow from '../assets/images/placeholder-festival-crowd-glow.jpg';
+import bandFromStage from '../assets/images/placeholder-band-from-stage.jpg';
+import fansAtBarrier from '../assets/images/placeholder-fans-at-barrier.jpg';
+import singerReaching from '../assets/images/placeholder-singer-reaching-fans.jpg';
+import festivalSunset from '../assets/images/placeholder-festival-sunset-crowd.jpg';
+import festivalDancing from '../assets/images/placeholder-festival-dancing-sun.jpg';
+import crowdClapping from '../assets/images/placeholder-crowd-clapping-stage.jpg';
+import heartHands from '../assets/images/placeholder-heart-hands-crowd.jpg';
+import performerBacklit from '../assets/images/placeholder-performer-backlit.jpg';
+import confettiCrowd from '../assets/images/placeholder-confetti-crowd.jpg';
 
 export interface Photo {
   src: ImageMetadata;
@@ -22,6 +36,72 @@ export interface Photo {
   /** CSS object-position, to keep the subject in frame when the photo is cropped. */
   focus?: string;
 }
+
+// ---- PLACEHOLDER concert photos: replace with licensed Yondr photography before any public launch (README
+// "Placeholder concert photos"). Alt text describes the scene only: never name people, artists or venues.
+
+/** Hero, Entertainment slide: a different one each time the slide comes round (src/scripts/motion.ts). */
+const heroConcerts: Photo[] = [
+  {
+    src: crowdFromStage,
+    alt: 'Seen from the stage, a singer at the microphone faces a packed theater audience clapping with their hands raised',
+    focus: '42% 55%',
+  },
+  {
+    src: festivalNight,
+    alt: 'A festival crowd at night raises their arms toward an outdoor stage lit with white and blue beams',
+    focus: '50% 45%',
+  },
+  {
+    src: hallBalconies,
+    alt: 'A full concert hall seen from a balcony, the audience on its feet clapping as a band plays on a smoky, spotlit stage',
+    focus: '38% 50%',
+  },
+  {
+    src: singerPurple,
+    alt: 'A singer with an electric guitar performs under purple and amber lights while fans at the front reach up and clap',
+    focus: '52% 40%',
+  },
+  {
+    src: festivalGlow,
+    alt: 'A festival crowd seen from behind, silhouetted against a glowing stage and beams of light through the haze',
+    focus: '50% 50%',
+  },
+  {
+    src: bandFromStage,
+    alt: 'A band plays, seen from the side of the stage, to a packed audience clapping under beams of light',
+    focus: '50% 50%',
+  },
+];
+
+/** Entertainment card: a slow cross-fade through these (none repeats a hero photo). */
+const cardConcerts: Photo[] = [
+  {
+    src: fansAtBarrier,
+    alt: 'Fans lean on the front barrier at a concert, laughing and singing along with their hands in the air',
+    focus: '50% 40%',
+  },
+  {
+    src: singerReaching,
+    alt: 'A singer leans down from the stage to reach the outstretched hands of fans singing at the front barrier',
+    focus: '40% 40%',
+  },
+  {
+    src: festivalSunset,
+    alt: 'An open-air concert at dusk: a woman on someone’s shoulders raises her arms toward the lit stage',
+    focus: '50% 45%',
+  },
+  {
+    src: festivalDancing,
+    alt: 'People dance and laugh in the sun on the grass in front of an outdoor festival stage',
+    focus: '50% 50%',
+  },
+  {
+    src: crowdClapping,
+    alt: 'Audience members clap above their heads as a band plays on a stage lit blue and gold',
+    focus: '50% 45%',
+  },
+];
 
 /** A link the design leaves without a destination (href="#"): the page shows a short note instead of navigating. */
 export const SOON = '#';
@@ -35,11 +115,10 @@ export const nav = [
   { label: 'In the News', href: '#news' },
 ];
 
-export const slides: (Photo & { label: string; tagline: string; giveback: string })[] = [
+export const slides: (Photo & { label: string; tagline: string; giveback: string; frames?: Photo[] })[] = [
   {
-    src: friendsWalking,
-    alt: 'Two friends walk together under brick garden arches, smiling, with Yondr pouches on their backpacks',
-    focus: '50% 40%',
+    ...heroConcerts[0],
+    frames: heroConcerts,
     label: 'Entertainment · At the show',
     tagline: 'It’s just a better show.',
     giveback:
@@ -181,21 +260,24 @@ export const spaces = [
     stat: { value: '20M+', to: 20, suffix: 'M+', label: 'phones secured at live events' },
     services: 'Crowd-flow planning · Fan communication · Ticketing support · On-site logistics',
     cta: 'Explore Entertainment',
-    photo: {
-      src: friendsOnWall,
-      alt: 'Two students sit on a low brick wall; one holds a closed Yondr pouch, another pouch is laced to a backpack beside them',
-      focus: '55% 50%',
-    } satisfies Photo,
+    photo: cardConcerts[0],
+    frames: cardConcerts,
     tone: 'moss',
   },
 ];
 
-/** A band of photos between "Find your space" and the press section (no copy). */
+/** A band of photos between "Find your space" and the press section (no copy): schools and shows. The concert
+ *  photos here are PLACEHOLDERS too (README "Placeholder concert photos"). */
 export const filmstrip: Photo[] = [
   {
     src: smileSealing,
     alt: 'A smiling student slides her phone into a Yondr pouch outdoors',
     focus: '40% 55%',
+  },
+  {
+    src: heartHands,
+    alt: 'A fan makes a heart shape with their hands toward a hazy, spotlit stage',
+    focus: '38% 50%',
   },
   {
     src: lockerPouch,
@@ -208,6 +290,11 @@ export const filmstrip: Photo[] = [
     focus: '60% 50%',
   },
   {
+    src: performerBacklit,
+    alt: 'A performer stands backlit on stage in warm haze, a guitar on its stand and banks of lights behind',
+    focus: '50% 55%',
+  },
+  {
     src: studentUnlocking,
     alt: 'A student unlocks a Yondr pouch at a wall-mounted unlocking station beside student artwork',
     focus: '50% 45%',
@@ -216,6 +303,11 @@ export const filmstrip: Photo[] = [
     src: lockerCelebration,
     alt: 'A hand places a Yondr pouch in a green school locker decorated for graduation',
     focus: '50% 50%',
+  },
+  {
+    src: confettiCrowd,
+    alt: 'Confetti fills the air above a concert crowd’s raised hands',
+    focus: '50% 60%',
   },
   {
     src: unlockingBase,
