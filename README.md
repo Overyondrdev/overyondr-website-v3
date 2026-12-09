@@ -32,18 +32,18 @@ ignored; `scripts/check-worker.mjs` shows how to run it without the route (a scr
 
 ## The page
 
-| Section                    | Source                         | What moves                                                                                                                                                                                                                                                                              |
-| -------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Nav                        | `src/pages/index.astro`        | Sticky; condenses into a blurred bar after 40 px, hides on scroll down and returns on scroll up; lime reading-progress line; current section underlined; menu disclosure below 1080 px                                                                                                  |
-| Hero                       | `slides` in `src/data/home.ts` | Letters of "Be here now." rise out of a mask; 4 photos cross-fade every 6 s with a slow push-in; the label pill shows time to the next photo; pause/play, previous/next, arrow keys; pauses on hover, focus, off screen and in a background tab; the card sinks back as you scroll past |
-| Stats                      | `stats`                        | Odometer digits roll to the real figure when in view                                                                                                                                                                                                                                    |
-| In the news strip          | `outlets`                      | Ticker (Web Animations API) that speeds up with scroll velocity; pauses on hover; Pause button                                                                                                                                                                                          |
-| Why Yondr, How Yondr works | `beats`, `pillars`, `venues`   | Headlines rise word by word; cards stagger in; pointer spotlight on cards; venue cards fill from the pointer                                                                                                                                                                            |
-| Find your space            | `spaces`                       | Photos move inside their frames (parallax); odometers                                                                                                                                                                                                                                   |
-| Photo strip                | `filmstrip`                    | Vertical scroll pans the photos sideways                                                                                                                                                                                                                                                |
-| Press                      | `stories`, `quote`             | Cards tilt on hover; the pull quote's words light up as you read down                                                                                                                                                                                                                   |
-| Closing CTA                | `src/pages/index.astro`        | Soft light fields drift; magnetic buttons                                                                                                                                                                                                                                               |
-| 404                        | `src/pages/404.astro`          | —                                                                                                                                                                                                                                                                                       |
+| Section                    | Source                         | What moves                                                                                                                                                                                                                                                                                                                                                                        |
+| -------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nav                        | `src/pages/index.astro`        | Sticky; condenses into a blurred bar after 40 px, hides on scroll down and returns on scroll up; lime reading-progress line; current section underlined; menu disclosure below 1080 px                                                                                                                                                                                            |
+| Hero                       | `slides` in `src/data/home.ts` | Letters of "Be here now." rise out of a mask; 4 photos cross-fade every 6 s with a slow push-in (the Entertainment slide shows the next of its 6 concert photos each time it comes round); the label pill shows time to the next photo; pause/play, previous/next, arrow keys; pauses on hover, focus, off screen and in a background tab; the card sinks back as you scroll past |
+| Stats                      | `stats`                        | Odometer digits roll to the real figure when in view                                                                                                                                                                                                                                                                                                                              |
+| In the news strip          | `outlets`                      | Ticker (Web Animations API) that speeds up with scroll velocity; pauses on hover; Pause button                                                                                                                                                                                                                                                                                    |
+| Why Yondr, How Yondr works | `beats`, `pillars`, `venues`   | Headlines rise word by word; cards stagger in; pointer spotlight on cards; venue cards fill from the pointer                                                                                                                                                                                                                                                                      |
+| Find your space            | `spaces`                       | Photos move inside their frames (parallax); the Entertainment card cross-fades through 5 concert photos (6 s each, pause button, holds on hover/focus); odometers                                                                                                                                                                                                                 |
+| Photo strip                | `filmstrip`                    | Vertical scroll pans the photos sideways                                                                                                                                                                                                                                                                                                                                          |
+| Press                      | `stories`, `quote`             | Cards tilt on hover; the pull quote's words light up as you read down                                                                                                                                                                                                                                                                                                             |
+| Closing CTA                | `src/pages/index.astro`        | Soft light fields drift; magnetic buttons                                                                                                                                                                                                                                                                                                                                         |
+| 404                        | `src/pages/404.astro`          | —                                                                                                                                                                                                                                                                                                                                                                                 |
 
 Links the design leaves without a destination (`href="#"`: About, Products, Research, "Learn more", "Explore …",
 "View All Press", "Talk To Us") show a short note ("isn't part of the V3 concept yet") instead of navigating.
@@ -82,17 +82,55 @@ From the Yondr photography folder in Google Drive (owner's request, 8 Dec 2026).
 photos only, no concerts, courtrooms or testing centers, so the hero uses the closest match in mood and the captions
 (`alt`) describe what is really in each photo.
 
-| Slot (design illustration)                          | Photo                                                       | File                                                                                                                                               |
-| --------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hero 1, Entertainment · At the show (concert crowd) | Yondr_065-2: two friends walking under brick arches         | `friends-walking-arches.jpg`                                                                                                                       |
-| Hero 2, Education · In class (students at a table)  | Yondr_108-2: students at classroom desks, pouch on the desk | `classroom-desk-pouch.jpg`                                                                                                                         |
-| Hero 3, Courtrooms · In court (courtroom gallery)   | YONDR_HORIZONTAL: pouch with phone, earbuds, keys, watch    | `pouch-flat-lay.jpg`                                                                                                                               |
-| Hero 4, Testing centers (exam desks)                | Yondr_142: a student at a wall-mounted unlocking station    | `unlock-station-hallway.jpg`                                                                                                                       |
-| Education card (students at a table)                | Yondr_080-2: three students on a garden walkway             | `students-walkway.jpg`                                                                                                                             |
-| Entertainment card (concert crowd)                  | Yondr_123-2: two students on a brick wall, pouches          | `friends-on-wall.jpg`                                                                                                                              |
-| Photo strip (new)                                   | Yondr_133-2, 138, 129-2, 145, 140-2, 118                    | `smile-sealing-pouch.jpg`, `locker-pouch.jpg`, `backpack-bench.jpg`, `student-unlocking.jpg`, `locker-celebration.jpg`, `pouch-unlocking-base.jpg` |
+| Slot (design illustration)                           | Photo                                                       | File                                                                                                                                               |
+| ---------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hero 1, Entertainment · At the show (concert crowd)  | 6 placeholder concert photos (below)                        | `placeholder-…`                                                                                                                                    |
+| Hero 2, Education · In class (students at a table)   | Yondr_108-2: students at classroom desks, pouch on the desk | `classroom-desk-pouch.jpg`                                                                                                                         |
+| Hero 3, Courtrooms · In court (courtroom gallery)    | YONDR_HORIZONTAL: pouch with phone, earbuds, keys, watch    | `pouch-flat-lay.jpg`                                                                                                                               |
+| Hero 4, Testing centers (exam desks)                 | Yondr_142: a student at a wall-mounted unlocking station    | `unlock-station-hallway.jpg`                                                                                                                       |
+| Education card (students at a table)                 | Yondr_080-2: three students on a garden walkway             | `students-walkway.jpg`                                                                                                                             |
+| Entertainment card (concert crowd)                   | 5 placeholder concert photos (below)                        | `placeholder-…`                                                                                                                                    |
+| Photo strip (new), with 3 placeholder concert photos | Yondr_133-2, 138, 129-2, 145, 140-2, 118                    | `smile-sealing-pouch.jpg`, `locker-pouch.jpg`, `backpack-bench.jpg`, `student-unlocking.jpg`, `locker-celebration.jpg`, `pouch-unlocking-base.jpg` |
 
-Not used: Yondr_075, 120-2, 122, 125-2, 137-2, 144 (similar to the chosen ones).
+Not used: Yondr_075, 120-2, 122, 125-2, 137-2, 144 (similar to the chosen ones). `friends-walking-arches.jpg`
+(Yondr_065-2) and `friends-on-wall.jpg` (Yondr_123-2), the earlier stand-ins for the Entertainment slots, stay in
+`src/assets/images` but aren't on the page.
+
+### Placeholder concert photos
+
+> **Placeholders, not Yondr photography.** The owner supplied these concert and festival photos on 9 Dec 2026 to fill
+> the Entertainment slots for now. They must be replaced with licensed Yondr photography before any public launch. Every
+> file is named `placeholder-*.jpg` in `src/assets/images`; the list is also marked in `src/data/home.ts`.
+
+| File (`src/assets/images/`)                | Supplied as | Where it is used                                |
+| ------------------------------------------ | ----------- | ----------------------------------------------- |
+| `placeholder-concert-crowd-from-stage.jpg` | ent-7       | Hero, Entertainment slide, frame 1 (first view) |
+| `placeholder-festival-stage-night.jpg`     | ent-10      | Hero, Entertainment slide, frame 2              |
+| `placeholder-concert-hall-balconies.jpg`   | ent-8       | Hero, Entertainment slide, frame 3              |
+| `placeholder-singer-purple-lights.jpg`     | ent-13      | Hero, Entertainment slide, frame 4              |
+| `placeholder-festival-crowd-glow.jpg`      | ent-26      | Hero, Entertainment slide, frame 5              |
+| `placeholder-band-from-stage.jpg`          | ent-15      | Hero, Entertainment slide, frame 6              |
+| `placeholder-fans-at-barrier.jpg`          | ent-14      | Entertainment card, frame 1                     |
+| `placeholder-singer-reaching-fans.jpg`     | ent-9       | Entertainment card, frame 2                     |
+| `placeholder-festival-sunset-crowd.jpg`    | ent-12      | Entertainment card, frame 3                     |
+| `placeholder-festival-dancing-sun.jpg`     | ent-16      | Entertainment card, frame 4                     |
+| `placeholder-crowd-clapping-stage.jpg`     | ent-11      | Entertainment card, frame 5                     |
+| `placeholder-heart-hands-crowd.jpg`        | ent-17      | Photo strip, 2nd photo                          |
+| `placeholder-performer-backlit.jpg`        | ent-19      | Photo strip, 5th photo                          |
+| `placeholder-confetti-crowd.jpg`           | ent-23      | Photo strip, 8th photo                          |
+
+Left out of the supplied set: ent-20 ("Riot Stage" / "Riot Fest" banner), ent-21 (a festival name and a sponsor logo),
+ent-22 (song lyrics on screens), ent-18 (a readable "No climbing" sign, and many phones held up), ent-24 and ent-25 (a
+phone held up to film, off-message for device-free shows). Alt text describes each scene and never names people,
+artists or venues.
+
+How they cycle: the hero's Entertainment slide shows one photo per visit and moves to the next each time the slide
+comes round (the existing 6 s timer, pause button and push-in apply; the swap happens while the slide is hidden).
+The Entertainment card cross-fades every 6 s (1.6 s fade), holds on hover and focus, off screen and in a background
+tab, and has its own pause button. Only the first frame of each set is in the HTML's `src`/`srcset`; later frames are
+written as `data-srcset` (`Photo.astro` `defer`) and loaded by `motion.ts` after the page's `load` event, one ahead
+of when they're needed. With reduced motion (or without JavaScript) each set shows its first photo only and nothing
+else loads.
 
 ## Claims to verify
 
@@ -149,3 +187,7 @@ bundle, `check:worker`, and that `worker/yondr-session.js` and `scripts/layout.m
   SEO scores low on purpose (noindex).
 - Hero text contrast measured on every photo at 375/768/1440 px: worst case 4.85:1 against the 95th-percentile
   background.
+- Placeholder concert photos (9 Dec 2026): hero text contrast re-measured on all 6 Entertainment frames at 375/768/1440
+  px, worst 5.37:1 (no scrim change needed; the school slides measure 4.65:1 and up with the same method). Lighthouse
+  mobile with gzip like Cloudflare: Performance 98–99 (main 99), LCP 2.1–2.4 s, CLS 0; desktop 100. Only the first
+  hero frame is fetched before `load`; reduced motion fetches no later frames.

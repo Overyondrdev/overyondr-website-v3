@@ -555,6 +555,15 @@ button {
 .slide.is-active {
   opacity: 1;
 }
+.slide .shot {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+/* A slide with several frames (Entertainment) shows one per visit; motion.ts swaps it while the slide is hidden. */
+.slide .shot:not(.is-current) {
+  visibility: hidden;
+}
 .slide img {
   width: 100%;
   height: 100%;
@@ -1135,6 +1144,36 @@ button {
   object-fit: cover;
   transition: transform 1.2s var(--ease-out);
 }
+/* Cycling frames (Entertainment card): the next photo fades in over the last one, which stays put until it is
+   covered (motion.ts). Without JavaScript, or with reduced motion, the first photo stays. */
+.space-card .frame .shot {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 1.6s var(--ease-in-out),
+    visibility 0s linear 1.6s;
+}
+.space-card .frame .shot.is-current {
+  opacity: 1;
+  visibility: visible;
+  z-index: 1;
+  transition: opacity 1.6s var(--ease-in-out);
+}
+.space-card .frame .shot.was-current {
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+}
+.cycle-toggle {
+  position: absolute;
+  left: 20px;
+  bottom: 20px;
+  z-index: 2;
+  background: rgb(28 42 18 / 0.8); /* forest, a little more solid than .round: it sits on bright photos */
+}
+.cycle-toggle[hidden] {
+  display: none;
+}
 .space-card:hover .frame img {
   transform: scale(1.05);
 }
@@ -1492,7 +1531,7 @@ button {
   }
 
   /* 3. Hero photo: a slow push-in on the active photo. */
-  .slide.is-active img {
+  .slide.is-active .shot.is-current img {
     animation: push 9s linear both;
   }
   @keyframes push {
@@ -1503,7 +1542,7 @@ button {
       transform: scale(1);
     }
   }
-  .hero-card.is-paused .slide.is-active img {
+  .hero-card.is-paused .slide.is-active .shot.is-current img {
     animation-play-state: paused;
   }
 

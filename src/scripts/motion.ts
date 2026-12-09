@@ -114,6 +114,42 @@ const sectionIO = new IntersectionObserver(
 );
 $$('main > section').forEach((s) => sectionIO.observe(s));
 
+// ------------------------------------------------------------------ cycling photo sets: lazy frames
+// Later frames of a cycling set are rendered with data-srcset/data-src (Photo.astro `defer`), so nothing is fetched
+// before the page's own first photos. `hydrate` gives a frame its real sources; `ready` says whether it has loaded.
+function hydrate(pic: Element) {
+  for (const el of pic.querySelectorAll<HTMLSourceElement | HTMLImageElement>('[data-srcset]')) {
+    el.srcset = el.dataset.srcset!;
+    el.removeAttribute('data-srcset');
+  }
+  const img = pic.querySelector('img');
+  if (img?.dataset.src) {
+    img.loading = 'eager';
+    img.src = img.dataset.src;
+    img.removeAttribute('data-src');
+  }
+}
+const ready = (pic: Element) => {
+  const img = pic.querySelector('img');
+  return !!img && !img.dataset.src && img.complete && img.naturalWidth > 0;
+};
+// Nothing extra loads before the page has (the `load` event), and then only when the browser is idle.
+const afterLoad = new Promise<void>((resolve) => {
+  const idle = () =>
+    'requestIdleCallback' in window
+      ? requestIdleCallback(() => resolve(), { timeout: 2000 })
+      : setTimeout(resolve, 200);
+  if (document.readyState === 'complete') idle();
+  else window.addEventListener('load', idle, { once: true });
+});
+function setCurrent(shots: Element[], k: number) {
+  shots.forEach((f, j) => {
+    f.classList.toggle('is-current', j === k);
+    if (j === k) f.removeAttribute('aria-hidden');
+    else f.setAttribute('aria-hidden', 'true');
+  });
+}
+
 // ------------------------------------------------------------------ hero carousel
 const hero = $('[data-hero]');
 if (hero) {
@@ -126,6 +162,25 @@ if (hero) {
   const play = $<HTMLButtonElement>('[data-play]', hero)!;
   const DURATION = 6000;
   const labels = copies.map((c) => (c.getAttribute('aria-label') || '').replace(/^\d+ of \d+: /, ''));
+  // Slides with several frames (Entertainment) show the next frame each time they come round; with reduced
+  // motion they keep their first photo. The next frame loads after the page has, so it's ready when it's needed.
+  const frameSets = slides.map((sl) => $$('.shot', sl));
+  const frameAt = slides.map(() => 0);
+  const preloadNext = (n: number) => {
+    const set = frameSets[n];
+    if (set.length > 1 && !calm()) afterLoad.then(() => hydrate(set[(frameAt[n] + 1) % set.length]));
+  };
+  function nextFrame(n: number) {
+    const set = frameSets[n];
+    if (set.length < 2 || calm()) return;
+    const k = (frameAt[n] + 1) % set.length;
+    if (!ready(set[k])) return hydrate(set[k]); // not loaded yet (fast clicking): keep this one, try next time
+    frameAt[n] = k;
+    setCurrent(set, k);
+    preloadNext(n);
+  }
+  slides.forEach((_, n) => preloadNext(n));
+
   let i = 0;
   let userPaused = calm(); // reduced motion: photos don't advance on their own
   let hovered = false;
@@ -136,6 +191,7 @@ if (hero) {
 
   function show(n: number, announce: boolean) {
     i = (n + slides.length) % slides.length;
+    nextFrame(i); // swapped while this slide is still transparent, so the change isn't seen
     slides.forEach((s, k) => s.classList.toggle('is-active', k === i));
     copies.forEach((c, k) => {
       c.classList.toggle('is-active', k === i);
@@ -196,6 +252,84 @@ if (hero) {
   });
   restartTimer();
 }
+
+// ------------------------------------------------------------------ cycling card photos (Entertainment card)
+// A slow cross-fade through the card's photos: 6 s each. It pauses on hover and focus, off screen, in a background
+// tab and with its own pause button (it runs for more than 5 s). Reduced motion: the first photo, no button.
+$$('[data-cycle]').forEach((frame) => {
+  const card = frame.closest<HTMLElement>('article') ?? frame;
+  const shots = $$('.shot', frame);
+  const btn = $<HTMLButtonElement>('[data-cycle-toggle]', frame);
+  if (shots.length < 2 || !btn) return;
+  const INTERVAL = 6000;
+  const FADE = 1600;
+  const what = (btn.getAttribute('aria-label') || '').replace(/^Pause /, '');
+  let k = 0;
+  let elapsed = 0;
+  let last = performance.now();
+  let userPaused = false;
+  let held = false; // pointer over the card or focus inside it
+  let visible = false;
+  let started = false;
+  const running = () => started && !calm() && !userPaused && !held && visible && !document.hidden;
+
+  const label = () => {
+    btn.setAttribute('aria-label', `${userPaused ? 'Play' : 'Pause'} ${what}`);
+    $('[data-icon="pause"]', btn)!.toggleAttribute('hidden', userPaused);
+    $('[data-icon="play"]', btn)!.toggleAttribute('hidden', !userPaused);
+  };
+  const preload = () => !calm() && afterLoad.then(() => hydrate(shots[(k + 1) % shots.length]));
+  function advance() {
+    const n = (k + 1) % shots.length;
+    if (!ready(shots[n])) return void hydrate(shots[n]); // try again on the next tick
+    const old = shots[k];
+    old.classList.add('was-current');
+    setCurrent(shots, n);
+    setTimeout(() => old.classList.remove('was-current'), FADE + 100);
+    k = n;
+    elapsed = 0;
+    preload();
+  }
+  // Starts once the card has been on screen and its first photo has loaded.
+  const start = () => {
+    if (started) return;
+    started = true;
+    last = performance.now();
+    preload();
+  };
+  const first = shots[0].querySelector('img')!;
+  new IntersectionObserver(
+    ([e]) => {
+      visible = e.isIntersecting;
+      if (visible && !started) {
+        if (first.complete && first.naturalWidth) start();
+        else first.addEventListener('load', start, { once: true });
+      }
+    },
+    { threshold: 0.3 },
+  ).observe(frame);
+  setInterval(() => {
+    const now = performance.now();
+    if (running()) elapsed += now - last;
+    last = now;
+    if (elapsed >= INTERVAL) advance();
+  }, 250);
+
+  card.addEventListener('pointerenter', () => (held = true));
+  card.addEventListener('pointerleave', () => (held = card.contains(document.activeElement)));
+  card.addEventListener('focusin', () => (held = true));
+  card.addEventListener('focusout', (e) => {
+    if (!card.contains(e.relatedTarget as Node)) held = card.matches(':hover');
+  });
+  btn.addEventListener('click', () => {
+    userPaused = !userPaused;
+    label();
+  });
+  const motionPref = () => (btn.hidden = calm());
+  reduce.addEventListener('change', motionPref);
+  motionPref();
+  label();
+});
 
 // ------------------------------------------------------------------ news ticker (speeds up with scroll velocity)
 const ticker = $('[data-ticker]');

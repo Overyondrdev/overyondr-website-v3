@@ -78,12 +78,18 @@ const ext = (url: string) => (url.startsWith('http') ? { target: '_blank', rel: 
         <div class="slides">
           {slides.map((s, i) => (
             <div class:list={['slide', { 'is-active': i === 0 }]} data-slide>
-              <Photo
-                photo={s}
-                eager={i === 0}
-                sizes="(min-width: 1380px) 1240px, 92vw"
-                widths={[640, 960, 1280, 1600, 2000, 2400]}
-              />
+              {/* A slide with `frames` shows the next one each time it comes round; later frames load lazily. */}
+              {(s.frames ?? [s]).map((f, k) => (
+                <Photo
+                  photo={f}
+                  class:list={['shot', { 'is-current': k === 0 }]}
+                  eager={i === 0 && k === 0}
+                  defer={k > 0}
+                  hidden={k > 0}
+                  sizes="(min-width: 1380px) 1240px, 92vw"
+                  widths={[640, 960, 1280, 1600, 2000, 2400]}
+                />
+              ))}
             </div>
           ))}
         </div>
@@ -346,8 +352,41 @@ const ext = (url: string) => (url.startsWith('http') ? { target: '_blank', rel: 
               style={`--stagger:${k}`}
               aria-labelledby={`${s.id}-title`}
             >
-              <div class="frame">
-                <Photo photo={s.photo} sizes="(min-width: 1100px) 620px, 92vw" />
+              <div class="frame" data-cycle={s.frames ? '' : undefined}>
+                {(s.frames ?? [s.photo]).map((f, k) => (
+                  <Photo
+                    photo={f}
+                    class:list={['shot', { 'is-current': k === 0 }]}
+                    defer={k > 0}
+                    hidden={k > 0}
+                    sizes="(min-width: 1100px) 620px, 92vw"
+                  />
+                ))}
+                {s.frames && (
+                  <button
+                    class="round cycle-toggle"
+                    type="button"
+                    data-cycle-toggle
+                    data-overlay
+                    aria-label={`Pause the ${s.eyebrow.toLowerCase()} photos`}
+                    hidden
+                  >
+                    <span data-icon="pause">
+                      <svg viewBox="0 0 20 20" aria-hidden="true">
+                        <rect x="5" y="4" width="3.2" height="12" rx="1" fill="currentColor"></rect>
+                        <rect x="11.8" y="4" width="3.2" height="12" rx="1" fill="currentColor"></rect>
+                      </svg>
+                    </span>
+                    <span data-icon="play" hidden>
+                      <svg viewBox="0 0 20 20" aria-hidden="true">
+                        <path
+                          d="M6 4.2v11.6c0 .6.7 1 1.2.7l9-5.8a.8.8 0 0 0 0-1.4l-9-5.8C6.7 3.2 6 3.6 6 4.2z"
+                          fill="currentColor"
+                        ></path>
+                      </svg>
+                    </span>
+                  </button>
+                )}
               </div>
               <div class="body">
                 <div class="eyebrow">{s.eyebrow}</div>
@@ -375,7 +414,7 @@ const ext = (url: string) => (url.startsWith('http') ? { target: '_blank', rel: 
     </section>
 
     <!-- FILM STRIP (photos only) -->
-    <section class="film" aria-label="Yondr in everyday school life">
+    <section class="film" aria-label="Yondr at school and at the show">
       <div class="pan" tabindex="0" role="group" aria-label="Photo strip">
         <ul role="list">
           {filmstrip.map((p) => (
