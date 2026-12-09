@@ -94,6 +94,9 @@ const ext = (url: string) => (url.startsWith('http') ? { target: '_blank', rel: 
           ))}
         </div>
 
+        {/* Announces the new slide when someone moves to it (Previous/Next, arrow keys), never on autoplay. */}
+        <p class="sr" aria-live="polite" aria-atomic="true" data-announce></p>
+
         <div class="hero-controls">
           <span class="slide-label" aria-hidden="true">
             <span data-label>{slides[0].label}</span>
@@ -142,7 +145,7 @@ const ext = (url: string) => (url.startsWith('http') ? { target: '_blank', rel: 
               </>
             ))}
           </h1>
-          <div class="slide-text" aria-live="off" data-slide-text>
+          <div class="slide-text" data-slide-text>
             {slides.map((s, i) => (
               <div
                 class:list={{ 'is-active': i === 0 }}
