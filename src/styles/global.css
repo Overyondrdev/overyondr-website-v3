@@ -546,14 +546,20 @@ button {
   inset: 0;
   z-index: -2;
 }
+/* Photo and text change as one unit: motion.ts runs the whole change on one timeline (text out, photo cross-fade, text
+   in; README "Hero"), so the resting state here has no transitions of its own. The incoming photo fades in on top of
+   the outgoing one (.is-entering), which stays fully opaque underneath (.is-leaving) until it is covered. */
 .slide {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 1.1s var(--ease-in-out);
 }
-.slide.is-active {
+.slide.is-active,
+.slide.is-leaving {
   opacity: 1;
+}
+.slide.is-entering {
+  z-index: 1;
 }
 .slide .shot {
   position: absolute;
@@ -611,24 +617,21 @@ button {
 .slide-text {
   display: grid;
 }
+/* Every slide's copy sits in the same grid cell (the block keeps the height of the longest: no layout shift); only the
+   active one is visible. motion.ts swaps it while the whole block is faded out. */
 .slide-text > div {
   grid-area: 1 / 1;
   display: flex;
   flex-direction: column;
   gap: 24px;
-  opacity: 0;
   visibility: hidden;
-  transform: translateY(14px);
-  transition:
-    opacity var(--t-med) var(--ease-out),
-    transform var(--t-slow) var(--ease-out),
-    visibility 0s linear var(--t-med);
 }
 .slide-text > div.is-active {
-  opacity: 1;
   visibility: visible;
-  transform: none;
-  transition-delay: 200ms, 200ms, 0s;
+}
+[data-label],
+.counter {
+  display: inline-block;
 }
 .tagline {
   font-size: var(--fs-lede);
@@ -1531,7 +1534,7 @@ button {
   }
 
   /* 3. Hero photo: a slow push-in on the active photo. */
-  .slide.is-active .shot.is-current img {
+  .slide:is(.is-active, .is-leaving) .shot.is-current img {
     animation: push 9s linear both;
   }
   @keyframes push {
@@ -1542,7 +1545,7 @@ button {
       transform: scale(1);
     }
   }
-  .hero-card.is-paused .slide.is-active .shot.is-current img {
+  .hero-card.is-paused .slide:is(.is-active, .is-leaving) .shot.is-current img {
     animation-play-state: paused;
   }
 
@@ -1698,6 +1701,11 @@ button {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  /* The hero's photo and text swap in the same frame: no 0.01 ms transition that could leave one of them behind. */
+  .slide,
+  .slide-text > div {
+    transition: none !important;
   }
   .lift:hover,
   .space-card:hover,

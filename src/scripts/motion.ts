@@ -151,6 +151,13 @@ function setCurrent(shots: Element[], k: number) {
 }
 
 // ------------------------------------------------------------------ hero carousel
+// Photo and text change as one unit, on one timeline, whatever starts the change (the timer, Previous/Next, the arrow
+// keys): the new photo is decoded first; then the old text fades out and up while the new photo fades in on top of
+// the old one; the copy, label and counter swap while the text is invisible; once the new photo is fully in place the
+// new text rises in. So text is only ever readable over its own photo (and the scrim the contrast was measured
+// with). The push-in restarts with each photo and the countdown bar resets as the change starts. Input during a
+// change is queued to the latest target, so it always settles on a matching pair. Reduced motion: no autoplay and
+// no animation; Previous/Next swap photo and text in the same frame.
 const hero = $('[data-hero]');
 if (hero) {
   const slides = $$('[data-slide]', hero);
@@ -158,9 +165,17 @@ if (hero) {
   const label = $('[data-label]', hero)!;
   const counter = $('[data-counter]', hero)!;
   const timer = $('[data-timer]', hero)!;
-  const live = $('[data-slide-text]', hero)!;
+  const textBlock = $('[data-slide-text]', hero)!;
+  const announcer = $('[data-announce]', hero)!;
   const play = $<HTMLButtonElement>('[data-play]', hero)!;
   const DURATION = 6000;
+  // The change, in ms: text out 0–240, photo in 100–500, text in 500–860.
+  const T = { out: 240, photoDelay: 100, photo: 400, in: 360 };
+  const EASE_IN = 'cubic-bezier(0.4, 0, 1, 1)';
+  const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
+  const EASE_IN_OUT = 'cubic-bezier(0.65, 0, 0.35, 1)';
+  const DECODE_WAIT = 1200; // longest wait for a photo to decode before changing anyway
+  const texts = [textBlock, label, counter];
   const labels = copies.map((c) => (c.getAttribute('aria-label') || '').replace(/^\d+ of \d+: /, ''));
   // Slides with several frames (Entertainment) show the next frame each time they come round; with reduced
   // motion they keep their first photo. The next frame loads after the page has, so it's ready when it's needed.
@@ -170,37 +185,143 @@ if (hero) {
     const set = frameSets[n];
     if (set.length > 1 && !calm()) afterLoad.then(() => hydrate(set[(frameAt[n] + 1) % set.length]));
   };
-  function nextFrame(n: number) {
-    const set = frameSets[n];
-    if (set.length < 2 || calm()) return;
-    const k = (frameAt[n] + 1) % set.length;
-    if (!ready(set[k])) return hydrate(set[k]); // not loaded yet (fast clicking): keep this one, try next time
-    frameAt[n] = k;
-    setCurrent(set, k);
-    preloadNext(n);
-  }
   slides.forEach((_, n) => preloadNext(n));
 
-  let i = 0;
+  // Resolves true once the frame's photo is decoded (ready to paint in one frame), false after `ms` or on an error.
+  function decoded(pic: Element, ms: number) {
+    const img = pic.querySelector('img');
+    if (!img) return Promise.resolve(false);
+    if (img.loading === 'lazy') img.loading = 'eager';
+    return Promise.race([
+      img.decode().then(
+        () => true,
+        () => false,
+      ),
+      new Promise<boolean>((r) => setTimeout(() => r(false), Math.max(0, ms))),
+    ]);
+  }
+  // Picks the photo slide n will show (its next frame, while the slide is hidden) and waits until it is decoded. If
+  // the next frame isn't ready in time, the slide keeps the frame it showed last time.
+  async function prepare(n: number) {
+    const until = performance.now() + DECODE_WAIT;
+    const set = frameSets[n];
+    if (set.length > 1 && !calm()) {
+      const k = (frameAt[n] + 1) % set.length;
+      hydrate(set[k]);
+      if (await decoded(set[k], until - performance.now())) {
+        frameAt[n] = k;
+        setCurrent(set, k);
+        preloadNext(n);
+        return;
+      }
+    }
+    await decoded(set[frameAt[n]], until - performance.now());
+  }
+  // Decode the photo the next slide will show ahead of time, so the timer's change doesn't wait for it.
+  function warm(n: number) {
+    afterLoad.then(() => {
+      const set = frameSets[n];
+      const k = set.length > 1 && !calm() ? (frameAt[n] + 1) % set.length : frameAt[n];
+      if (k !== frameAt[n]) hydrate(set[k]);
+      void decoded(set[k], 0);
+    });
+  }
+
+  let i = 0; // the slide on screen
+  let target = 0; // the slide we are on or heading to
+  let busy = false;
+  let pending: { n: number; announce: boolean } | null = null;
   let userPaused = calm(); // reduced motion: photos don't advance on their own
   let hovered = false;
   let visible = true;
   let timerAnim: Animation | null = null;
 
   const running = () => !userPaused && !hovered && visible && !document.hidden;
+  const wrap = (n: number) => (n + slides.length) % slides.length;
 
-  function show(n: number, announce: boolean) {
-    i = (n + slides.length) % slides.length;
-    nextFrame(i); // swapped while this slide is still transparent, so the change isn't seen
-    slides.forEach((s, k) => s.classList.toggle('is-active', k === i));
+  // The text half of the swap: copy, label, counter (and the announcement, for a change the user asked for).
+  function swapText(n: number, announce: boolean) {
     copies.forEach((c, k) => {
-      c.classList.toggle('is-active', k === i);
-      c.toggleAttribute('inert', k !== i);
+      c.classList.toggle('is-active', k === n);
+      c.toggleAttribute('inert', k !== n);
     });
-    label.textContent = labels[i];
-    counter.textContent = `${i + 1} / ${slides.length}`;
-    live.setAttribute('aria-live', announce ? 'polite' : 'off');
+    label.textContent = labels[n];
+    counter.textContent = `${n + 1} / ${slides.length}`;
+    if (announce) announcer.textContent = `${n + 1} of ${slides.length}: ${labels[n]}`;
+  }
+
+  async function change(n: number, announce: boolean) {
+    const from = slides[i];
+    const to = slides[n];
+    if (calm()) {
+      from.classList.remove('is-active');
+      to.classList.add('is-active');
+      swapText(n, announce);
+      i = n;
+      return;
+    }
+    const outs = texts.map((el) =>
+      el.animate(
+        [
+          { opacity: 1, transform: 'none' },
+          { opacity: 0, transform: 'translateY(-10px)' },
+        ],
+        { duration: T.out, easing: EASE_IN, fill: 'forwards' },
+      ),
+    );
+    from.classList.replace('is-active', 'is-leaving'); // stays opaque (and keeps pushing in) under the new photo
+    to.classList.add('is-active', 'is-entering'); // the push-in starts from the beginning
+    const photo = to.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: T.photo,
+      delay: T.photoDelay,
+      easing: EASE_IN_OUT,
+      fill: 'backwards',
+    });
+    await Promise.all(outs.map((a) => a.finished));
+    swapText(n, announce); // nothing of the text is visible now
+    await photo.finished;
+    from.classList.remove('is-leaving');
+    to.classList.remove('is-entering');
+    i = n;
+    const ins = texts.map((el) =>
+      el.animate(
+        [
+          { opacity: 0, transform: 'translateY(12px)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: T.in, easing: EASE_OUT },
+      ),
+    );
+    outs.forEach((a) => a.cancel());
+    await Promise.all(ins.map((a) => a.finished));
+  }
+
+  // The one entry point for every change. A request during a change becomes the next target (the latest wins).
+  async function go(n: number, announce: boolean) {
+    n = wrap(n);
+    target = n;
+    if (busy) {
+      pending = { n, announce: announce || !!pending?.announce };
+      return;
+    }
+    if (n === i) return;
+    busy = true;
+    hero!.classList.add('is-changing');
+    timerAnim?.cancel(); // the countdown bar resets as the change starts
+    timerAnim = null;
+    try {
+      await prepare(n);
+      await change(n, announce);
+    } finally {
+      busy = false;
+      hero!.classList.remove('is-changing');
+    }
+    const next = pending;
+    pending = null;
+    if (next && next.n !== i) return go(next.n, next.announce);
+    target = i;
     restartTimer();
+    warm(wrap(i + 1));
   }
 
   function restartTimer() {
@@ -210,25 +331,25 @@ if (hero) {
       easing: 'linear',
       fill: 'forwards',
     });
-    timerAnim.onfinish = () => show(i + 1, false);
+    timerAnim.onfinish = () => go(i + 1, false);
     sync();
   }
 
   function sync() {
-    if (!timerAnim) return;
-    if (running()) timerAnim.play();
-    else timerAnim.pause();
     hero!.classList.toggle('is-paused', !running());
     const paused = userPaused;
     play.setAttribute('aria-label', paused ? 'Play the photos' : 'Pause the photos');
     $('[data-icon="pause"]', play)!.toggleAttribute('hidden', paused);
     $('[data-icon="play"]', play)!.toggleAttribute('hidden', !paused);
     timer.style.visibility = paused ? 'hidden' : '';
+    if (!timerAnim) return;
+    if (running()) timerAnim.play();
+    else timerAnim.pause();
   }
 
   copies.forEach((c, k) => c.toggleAttribute('inert', k !== 0));
-  $('[data-next]', hero)!.addEventListener('click', () => show(i + 1, true));
-  $('[data-prev]', hero)!.addEventListener('click', () => show(i - 1, true));
+  $('[data-next]', hero)!.addEventListener('click', () => go(target + 1, true));
+  $('[data-prev]', hero)!.addEventListener('click', () => go(target - 1, true));
   play.addEventListener('click', () => {
     userPaused = !userPaused;
     sync();
@@ -241,8 +362,8 @@ if (hero) {
   });
   hero.addEventListener('keydown', (e) => {
     if (!(e.target as HTMLElement).closest('.hero-controls')) return;
-    if (e.key === 'ArrowRight') show(i + 1, true);
-    if (e.key === 'ArrowLeft') show(i - 1, true);
+    if (e.key === 'ArrowRight') go(target + 1, true);
+    if (e.key === 'ArrowLeft') go(target - 1, true);
   });
   new IntersectionObserver(([e]) => ((visible = e.isIntersecting), sync()), { threshold: 0.2 }).observe(hero);
   document.addEventListener('visibilitychange', sync);
@@ -251,6 +372,7 @@ if (hero) {
     sync();
   });
   restartTimer();
+  warm(1);
 }
 
 // ------------------------------------------------------------------ cycling card photos (Entertainment card)
