@@ -55,8 +55,15 @@ Links the design leaves without a destination (`href="#"`: About, Products, Rese
   `#33452a`, leaf `#3a4f22`, lime `#dcff5e`, cream `#f2f5dc`, line `#c9d3b4`, mist `#d6dec4`; radii 28/24/20 px;
   content width 1240 px; gutters 5 vw (≥ 16 px), with the right gutter at least 48 px (38 px on phones) for the feedback
   tab (`--gutter-end`, handbook 13).
-- **Type:** Fraunces (optical size axis) for display, Instrument Sans for text, self-hosted via Fontsource, the latin
-  files preloaded, with metric-adjusted fallbacks.
+- **Type:** the Yondr brand fonts, Exposure and Milling (205TF), per the brand hierarchy (overyondr-website-v1
+  handbook 13 "Brand type"): display, H1 and the serif headings Exposure [-20] (`--serif`), H2 Milling Triplex 1.5mm,
+  eyebrows and labels Exposure [-50] uppercase, buttons Exposure [-50], text Milling Triplex 1mm (`--sans`).
+  `public/yondr-type.css` and `worker/yondr-fonts.js` are **unchanged copies** of V1's `scripts/shared/yondr-type.css`
+  and `scripts/shared/fonts.js` (CI compares; never edit them here). The font files are never in this repository
+  (`scripts/check-licensed-fonts.mjs` fails the build): the Worker serves `/fonts/*` from the private R2 bucket
+  `yondr-v1-licensed-fonts` (binding `YONDR_FONTS`) to signed-in people only. Locally, run the checks with
+  `YONDR_FONTS_DIR=<folder outside the repo with the woff2 files>` to see them; otherwise the metric-matched
+  fallbacks show (`check:links` skips `/fonts/205tf-…`: only the Worker serves them). The logo is the official wordmark file (`public/brand/yondr-off-white.svg`), never typeset.
 - **Photos:** `src/components/Photo.astro` renders every photo as `<picture>` with AVIF (q45), WebP (q70) and JPEG
   (q72) at several widths, width/height set, lazy except the first hero photo (`fetchpriority="high"`). Originals in
   `src/assets/images` are downscaled to a 2400 px long edge.

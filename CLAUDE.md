@@ -62,6 +62,8 @@ addresses (this repository is public).
 - Photos go in `src/assets/images` (long edge ≤ 2400 px) and are rendered with `src/components/Photo.astro`
   (AVIF/WebP/JPEG, sizes, width/height). Every photo has `alt` text that describes what is in it; never name people.
 - Use the tokens in `src/styles/global.css`; don't hard-code new colours, radii or font sizes.
+- Brand type (Exposure + Milling) only through the tokens; `public/yondr-type.css` and `worker/yondr-fonts.js` are
+  unchanged copies of V1's `scripts/shared/` files (CI compares). Never commit a 205TF font file (the build fails).
 - Motion: native CSS and Web APIs only (no animation library without asking). Transform/opacity only; the resting
   style is the final state; everything that moves stops under `prefers-reduced-motion`; anything that moves for more
   than 5 s has a pause control.

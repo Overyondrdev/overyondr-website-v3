@@ -7,3 +7,5 @@ worker/yondr-session.js
 .wrangler
 .lighthouseci
 scripts/layout.mjs
+worker/yondr-fonts.js
+public/yondr-type.css
