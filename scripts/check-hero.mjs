@@ -55,10 +55,20 @@ const TYPES = {
   '.woff2': 'font/woff2',
   '.ico': 'image/x-icon',
 };
+// The brand fonts: the Worker serves /fonts/* from R2 to signed-in people. Locally, YONDR_FONTS_DIR=<a folder outside
+// the repository holding the woff2 files> serves them here; without it the metric-matched fallbacks show.
+const FONTS_DIR = process.env.YONDR_FONTS_DIR;
+const brandFont = (pathname) => {
+  const f =
+    FONTS_DIR && /^\/fonts\/205tf-[\w-]+\.woff2$/.test(pathname) && join(FONTS_DIR, pathname.slice(7));
+  return f && existsSync(f) ? { status: 200, contentType: 'font/woff2', body: readFileSync(f) } : null;
+};
 async function serve(page) {
   await page.route('**/*', (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== SITE) return route.fulfill({ status: 204, body: '' }); // nothing leaves the machine
+    const font = brandFont(url.pathname);
+    if (font) return route.fulfill(font);
     let file = join(DIST, decodeURIComponent(url.pathname));
     if (!file.startsWith(DIST) || !existsSync(file) || statSync(file).isDirectory())
       file = join(DIST, url.pathname.replace(/\/+$/, ''), 'index.html');

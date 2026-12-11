@@ -1,7 +1,5 @@
 ---
 import '../styles/global.css';
-import fraunces from '@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url';
-import instrument from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url';
 
 interface Props {
   title: string;
@@ -22,8 +20,22 @@ const { title, description } = Astro.props;
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="preload" href={fraunces} as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href={instrument} as="font" type="font/woff2" crossorigin />
+    <!-- Brand type (handbook 13): served by the Worker to signed-in people only; loaded before the site's CSS. -->
+    <link
+      rel="preload"
+      href="/fonts/205tf-milling-triplex1mm-98ffbd27.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/205tf-exposure-20-61ae5f52.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/yondr-type.css" />
     <script is:inline>
       // Motion is opt-in from here: the page is fully visible without JavaScript. If the motion script hasn't
       // started after 4 s (blocked, failed), take the class off again so nothing stays hidden.

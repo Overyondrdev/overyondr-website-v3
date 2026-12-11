@@ -9,7 +9,11 @@
 //   3. A 301 for trailing slashes (/about/ -> /about).
 //   4. On the dev domain (and localhost): X-Robots-Tag: noindex on every response, and the feedback widget script
 //      before </body> on HTML pages. Never on any other host.
+//   After the sign-in check: the brand fonts at /fonts/* (Exposure and Milling, 205TF) from the private R2 bucket
+//   (binding YONDR_FONTS) with ./yondr-fonts.js, an unchanged copy of overyondr-website-v1 scripts/shared/fonts.js;
+//   only to a signed-in person (handbook 13 "Brand type").
 import { yondrUser, loginUrl } from './yondr-session.js';
+import { serveFont } from './yondr-fonts.js';
 import headersText from '../public/_headers';
 
 // Hosts that are public (no sign-in). V3 is a design concept: this stays empty. Everything else, including any host
@@ -70,11 +74,22 @@ export default {
     const url = new URL(request.url);
     const dev = DEV_HOST.test(url.hostname);
 
-    if (!PUBLIC_HOSTS.has(url.hostname) && !(await currentUser(request, env, url))) {
+    const user = await currentUser(request, env, url);
+    if (!PUBLIC_HOSTS.has(url.hostname) && !user) {
       const res = signInRequired(request);
       // The sign-in redirect is a response from this host too: keep crawlers off it.
       if (dev) res.headers.set('X-Robots-Tag', 'noindex');
       return res;
+    }
+
+    // The brand fonts: signed in only, never on a public page. Anything else under /fonts/ is a 404.
+    if (url.pathname.startsWith('/fonts/')) {
+      const font = await serveFont(request, env, { signedIn: !!user });
+      if (font) return font;
+      return new Response('Not found', {
+        status: 404,
+        headers: { 'content-type': 'text/plain; charset=utf-8', 'x-robots-tag': 'noindex' },
+      });
     }
 
     // /about/ -> /about as a 301. Leading slashes are collapsed too, so the Location is always a path on this host.

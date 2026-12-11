@@ -96,7 +96,17 @@ const TYPES = {
   '.pdf': 'application/pdf',
   '.mp4': 'video/mp4',
 };
+// The brand fonts: the Worker serves /fonts/* from R2 to signed-in people. Locally, YONDR_FONTS_DIR=<a folder outside
+// the repository holding the woff2 files> serves them here; without it the metric-matched fallbacks show.
+const FONTS_DIR = process.env.YONDR_FONTS_DIR;
+const brandFont = (pathname) => {
+  const f =
+    FONTS_DIR && /^\/fonts\/205tf-[\w-]+\.woff2$/.test(pathname) && join(FONTS_DIR, pathname.slice(7));
+  return f && existsSync(f) ? { status: 200, contentType: 'font/woff2', body: readFileSync(f) } : null;
+};
 async function siteResponse(pathname) {
+  const font = brandFont(pathname);
+  if (font) return font;
   const file = (await resolvePath(pathname)) || join(DIST, '404.html');
   let body = readFileSync(file);
   if (file.endsWith('.html')) body = body.toString().replace('</body>', `${WIDGET}</body>`); // as worker/index.js
